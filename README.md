@@ -62,6 +62,8 @@ Right-click the PEEKO tray icon → **Quit PEEKO**, then go to **Settings → Ap
 | Open / close with the keyboard | `Ctrl + Alt + N` |
 | Clipboard history | `Ctrl + Alt + V` |
 | Calculator | `Ctrl + Alt + C` |
+| Hide / show the notch | `Ctrl + Alt + H` |
+| Click something under the notch | Hold `Ctrl` and click |
 | Settings | The gear icon in the panel, or the tray icon menu |
 
 All shortcuts can be changed in **Settings → Keyboard shortcuts**.
@@ -75,7 +77,14 @@ All shortcuts can be changed in **Settings → Keyboard shortcuts**.
 - **Currency converter**: 30+ currencies including PKR, cached for offline use.
 - **Weather**: now, the next 12 hours and the next 5 days.
 - **Mini calculator** that opens from any app.
-- **Settings window**: open on hover or click, start with Windows, dark / light theme, notch opacity, shortcuts, battery alert levels, and which tabs to show.
+- **Smart hide**: when a window is maximized, the notch shrinks to a thin line so browser tabs stay visible and clickable. Hover the line to bring it back. It hides fully in full screen (videos, games). You can also pick apps where it always shrinks, or hide it with `Ctrl + Alt + H`.
+- **Desktop clock widgets**: up to 5 clocks for any city, analog (with this month's calendar) or digital, each with the city's date and temperature. They sit on your desktop behind your windows; drag them anywhere and PEEKO remembers the spot.
+
+<p align="center">
+  <img src="docs/widget-analog.jpg" alt="Analog clock widget with calendar and temperature" width="380">
+  <img src="docs/widget-digital.jpg" alt="Digital clock widget with date and temperature" width="380">
+</p>
+- **Settings window**: open on hover or click, smart hide, clock widgets, start with Windows, dark / light theme, notch opacity, shortcuts, battery alert levels, and which tabs to show.
 
 <p align="center">
   <img src="docs/settings.jpg" alt="PEEKO settings window" width="640">
@@ -111,8 +120,11 @@ Built with [Tauri 2](https://tauri.app), React 19, TypeScript, Vite and Tailwind
 | `src-tauri/src/system.rs` | CPU, RAM, network, disk and battery stats |
 | `src-tauri/src/clipboard.rs` | Clipboard listener and history |
 | `src-tauri/src/tray.rs` | Tray icon and menu |
+| `src-tauri/src/hide.rs` | Smart hide: watches the window in front, lists open apps, Ctrl click-through |
+| `src-tauri/src/widgets.rs` | Desktop clock widget windows |
 | `src/components/Notch.tsx` | Notch states (closed, pop-up, open) and the panel |
 | `src/components/SettingsWindow.tsx` | The settings window |
+| `src/components/ClockWidget.tsx` | Desktop clock widgets (digital and analog) |
 | `src/tabs/*` | Home, Clipboard, Timers, Currency, Weather, Calculator |
 
 ### Releasing a new version

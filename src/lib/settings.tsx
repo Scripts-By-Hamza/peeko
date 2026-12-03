@@ -9,6 +9,14 @@ export interface City {
   admin?: string;
 }
 
+export interface ClockWidget {
+  id: string;
+  zone: string;
+  style: "digital" | "analog";
+}
+
+export const MAX_WIDGETS = 5;
+
 export interface Settings {
   theme: "dark" | "light";
   /** opacity of the closed notch, 0.4..1 */
@@ -25,7 +33,15 @@ export interface Settings {
   tempUnit: "c" | "f";
   city: City | null;
   worldClocks: string[];
-  shortcuts: { toggle: string; clipboard: string; calculator: string };
+  shortcuts: { toggle: string; clipboard: string; calculator: string; hide: string };
+  /** shrink the notch to a thin line when a window covers the top of the screen; always hide in full screen */
+  smartHide: "off" | "maximized" | "fullscreen";
+  /** apps (exe names) where the notch always shrinks to a line */
+  hideApps: string[];
+  /** hold Ctrl to click through the closed notch */
+  ctrlClickThrough: boolean;
+  /** desktop clock widgets, max 5 */
+  widgets: ClockWidget[];
   features: { clipboard: boolean; timers: boolean; converter: boolean; weather: boolean; calculator: boolean };
 }
 
@@ -42,7 +58,11 @@ export const DEFAULTS: Settings = {
   tempUnit: "c",
   city: null,
   worldClocks: ["Asia/Karachi", "Asia/Dubai", "Europe/London", "America/New_York"],
-  shortcuts: { toggle: "Ctrl+Alt+N", clipboard: "Ctrl+Alt+V", calculator: "Ctrl+Alt+C" },
+  shortcuts: { toggle: "Ctrl+Alt+N", clipboard: "Ctrl+Alt+V", calculator: "Ctrl+Alt+C", hide: "Ctrl+Alt+H" },
+  smartHide: "maximized",
+  hideApps: [],
+  ctrlClickThrough: true,
+  widgets: [],
   features: { clipboard: true, timers: true, converter: true, weather: true, calculator: true },
 };
 

@@ -1,20 +1,23 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as autostartEnabled } from "@tauri-apps/plugin-autostart";
-import { ExternalLink, Info, Keyboard, Minus, MousePointerClick, Palette, Settings2, ShieldCheck, X } from "lucide-react";
+import { Clock3, ExternalLink, EyeOff, Info, Keyboard, Minus, MousePointerClick, Palette, Plus, RotateCcw, Settings2, ShieldCheck, Trash2, X } from "lucide-react";
 import { call, isTauri } from "../lib/bridge";
 import { APP } from "../lib/app";
-import { DEFAULTS, useSettings, type Settings } from "../lib/settings";
+import { DEFAULTS, MAX_WIDGETS, useSettings, type ClockWidget, type Settings } from "../lib/settings";
 import { eventToAccelerator } from "../hooks/useShortcuts";
-import { Segmented, Toggle } from "./ui";
+import { IconButton, Segmented, Toggle } from "./ui";
+import { WIDGET_SIZE, WidgetFace } from "./ClockWidget";
+import { ZONES } from "../tabs/Timers";
 import peekoDark from "../assets/peeko-dark.png";
 import peekoLight from "../assets/peeko-light.png";
 
-type Section = "settings" | "appearance" | "about";
+type Section = "settings" | "appearance" | "widgets" | "about";
 
 const NAV: { id: Section; label: string; icon: ReactNode }[] = [
   { id: "settings", label: "Settings", icon: <Settings2 size={16} /> },
   { id: "appearance", label: "Appearance", icon: <Palette size={16} /> },
+  { id: "widgets", label: "Widgets", icon: <Clock3 size={16} /> },
   { id: "about", label: "About", icon: <Info size={16} /> },
 ];
 
@@ -98,6 +101,7 @@ export default function SettingsWindow() {
         <div key={section} className="no-scrollbar fade-in min-h-0 flex-1 px-7 pb-7">
           {section === "settings" && <GeneralSection />}
           {section === "appearance" && <AppearanceSection />}
+          {section === "widgets" && <WidgetsSection />}
           {section === "about" && <AboutSection light={light} />}
         </div>
       </main>
@@ -135,12 +139,16 @@ function GeneralSection() {
         <ToggleRow label="Start with Windows" hint={`${APP.name} opens by itself when you sign in`} checked={autostart} onChange={setAuto} />
       </Group>
 
+      <HidingGroup />
+
       <Group title="Keyboard shortcuts" icon={<Keyboard size={13} />}>
         <ShortcutRow label="Open / close the notch" value={s.shortcuts.toggle} onChange={(v) => update({ shortcuts: { ...s.shortcuts, toggle: v } })} />
         <Line />
         <ShortcutRow label="Clipboard history" value={s.shortcuts.clipboard} onChange={(v) => update({ shortcuts: { ...s.shortcuts, clipboard: v } })} />
         <Line />
         <ShortcutRow label="Calculator" value={s.shortcuts.calculator} onChange={(v) => update({ shortcuts: { ...s.shortcuts, calculator: v } })} />
+        <Line />
+        <ShortcutRow label="Hide / show the notch" value={s.shortcuts.hide} onChange={(v) => update({ shortcuts: { ...s.shortcuts, hide: v } })} />
         <Line />
         <div className="flex justify-end px-4 py-2.5">
           <button type="button" className="btn text-[12px]" onClick={() => update({ shortcuts: DEFAULTS.shortcuts })}>
@@ -215,6 +223,195 @@ function AppearanceSection() {
         <Line />
         <ToggleRow label="Calculator" checked={s.features.calculator} onChange={(v) => feature("calculator", v)} />
       </Group>
+    </div>
+  );
+}
+
+const SMART_HINT: Record<Settings["smartHide"], string> = {
+  off: "The notch always stays on top of everything.",
+  maximized: "Shrinks to a thin line when a window covers the top of the screen, so tabs stay clickable. Hover the line to bring it back. Hides fully in full screen.",
+  fullscreen: "Hides only while a video, game or app fills the whole screen.",
+};
+
+/** Smart hide, the per-app list and Ctrl click-through. */
+function HidingGroup() {
+  const { settings: s, update } = useSettings();
+  const [apps, setApps] = useState<{ exe: string; title: string }[]>([]);
+  const refresh = () => void call<{ exe: string; title: string }[]>("list_window_apps").then((a) => setApps(a ?? [])).catch(() => {});
+  useEffect(refresh, []);
+
+  const choices = apps.filter((a) => !s.hideApps.includes(a.exe));
+  const add = (exe: string) => exe && update({ hideApps: [...s.hideApps, exe] });
+  const remove = (exe: string) => update({ hideApps: s.hideApps.filter((x) => x !== exe) });
+
+  return (
+    <Group title="Hiding" icon={<EyeOff size={13} />}>
+      <Row label="Smart hide" hint={SMART_HINT[s.smartHide]}>
+        <Segmented value={s.smartHide} options={[["off", "Off"], ["maximized", "Maximized"], ["fullscreen", "Full screen"]]} onChange={(v) => update({ smartHide: v })} />
+      </Row>
+      {s.smartHide === "maximized" && <LinePreview />}
+      <Line />
+      <div className="px-4 py-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="text-[13.5px] font-medium">Always hide in these apps</div>
+            <div className="mt-0.5 text-[12px]" style={{ color: "var(--muted)" }}>The notch shrinks to a line while one of these is in front, even if it isn't maximized.</div>
+          </div>
+          <select
+            aria-label="Add an app"
+            className="field w-[190px] shrink-0 py-1.5 text-[12.5px]"
+            value=""
+            onMouseDown={refresh}
+            onFocus={refresh}
+            onChange={(e) => add(e.target.value)}
+          >
+            <option value="">Add an open app…</option>
+            {choices.map((a) => (
+              <option key={a.exe} value={a.exe}>
+                {appName(a.exe)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {s.hideApps.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {s.hideApps.map((exe) => (
+              <span key={exe} className="inline-flex h-7 items-center gap-1 rounded-full pr-1 pl-3 text-[12px] font-medium" style={{ background: "var(--card-2)", boxShadow: "inset 0 0 0 1px var(--ring)" }}>
+                {appName(exe)}
+                <button type="button" title={`Remove ${appName(exe)}`} aria-label={`Remove ${appName(exe)}`} onClick={() => remove(exe)} className="grid h-5 w-5 place-items-center rounded-full transition-colors hover:bg-[var(--card-2)]" style={{ color: "var(--muted)" }}>
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+      <Line />
+      <ToggleRow label="Hold Ctrl to click through" hint="While Ctrl is held, clicks go through the closed notch to the tab or button under it" checked={s.ctrlClickThrough} onChange={(v) => update({ ctrlClickThrough: v })} />
+    </Group>
+  );
+}
+
+/** "chrome.exe" -> "Chrome" */
+function appName(exe: string) {
+  const base = exe.replace(/\.exe$/i, "");
+  const known: Record<string, string> = { msedge: "Microsoft Edge", code: "VS Code", chrome: "Chrome", firefox: "Firefox", brave: "Brave", opera: "Opera", winword: "Word", excel: "Excel", powerpnt: "PowerPoint", windowsterminal: "Terminal" };
+  return known[base.toLowerCase()] ?? base.charAt(0).toUpperCase() + base.slice(1);
+}
+
+/** A small picture of what smart hide does: browser tabs at the top of the screen, the notch as a thin line. */
+function LinePreview() {
+  return (
+    <div className="px-4 pb-3">
+      <div className="relative h-[46px] overflow-hidden rounded-xl" style={{ background: "var(--well)", boxShadow: "inset 0 0 0 1px var(--ring)" }} aria-hidden>
+        <div className="absolute inset-x-0 top-0 flex h-[30px] items-end gap-1 px-2" style={{ background: "var(--card)" }}>
+          {["Inbox", "Docs", "Store", "Notes", "Music"].map((t, i) => (
+            <div key={t} className="flex h-[22px] w-[86px] items-center rounded-t-lg px-2 text-[10.5px] font-medium" style={{ background: i === 2 ? "var(--card-2)" : "transparent", color: i === 2 ? "var(--text)" : "var(--faint)" }}>
+              {t}
+            </div>
+          ))}
+        </div>
+        <div className="absolute top-0 left-1/2 h-[4px] w-[66px] -translate-x-1/2 rounded-b-[3px] bg-black" style={{ boxShadow: "0 0 0 1px rgba(255,255,255,.12)" }} />
+        <div className="absolute inset-x-2 bottom-[7px] h-[8px] rounded-full" style={{ background: "var(--card)" }} />
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- widgets ---------------- */
+
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+function WidgetsSection() {
+  const { settings: s, update } = useSettings();
+  const list = s.widgets;
+  const full = list.length >= MAX_WIDGETS;
+  const set = (id: string, patch: Partial<ClockWidget>) => update({ widgets: list.map((w) => (w.id === id ? { ...w, ...patch } : w)) });
+  const add = () => {
+    if (full) return;
+    const used = new Set(list.map((w) => w.zone));
+    const zone = ["local", ...s.worldClocks, ...ZONES.map((z) => z[0])].find((z) => !used.has(z)) ?? "local";
+    update({ widgets: [...list, { id: newId(), zone, style: "digital" }] });
+  };
+  const remove = (id: string) => {
+    localStorage.removeItem(`nb.widget.${id}`);
+    update({ widgets: list.filter((w) => w.id !== id) });
+  };
+  // new ids make fresh windows, which open in the default column on the right
+  const resetSpots = () => {
+    list.forEach((w) => localStorage.removeItem(`nb.widget.${w.id}`));
+    update({ widgets: list.map((w) => ({ ...w, id: newId() })) });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      {list.length === 0 ? (
+        <div className="surface flex items-center gap-6 rounded-2xl p-6">
+          <div className="shrink-0" aria-hidden>
+            <MiniFace w={{ id: "x", zone: "local", style: "digital" }} k={0.62} />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[15px] font-semibold">Clocks on your desktop</div>
+            <p className="mt-1 text-[12.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+              Add up to {MAX_WIDGETS} clocks for the cities you work with. They sit on the desktop behind your windows, and you can drag them anywhere.
+            </p>
+            <button type="button" className="btn mt-3 text-[12.5px] font-medium" onClick={add}>
+              <Plus size={14} /> Add a clock
+            </button>
+          </div>
+        </div>
+      ) : (
+        <Group title="Clock widgets" icon={<Clock3 size={13} />} hint={`${list.length} of ${MAX_WIDGETS}`}>
+          {list.map((w, i) => (
+            <div key={w.id}>
+              {i > 0 && <Line />}
+              <div className="flex items-center gap-4 px-4 py-3">
+                <div className="grid h-[60px] w-[132px] shrink-0 place-items-center" aria-hidden>
+                  <MiniFace w={w} />
+                </div>
+                <select aria-label="City" value={w.zone} onChange={(e) => set(w.id, { zone: e.target.value })} className="field min-w-0 flex-1 py-1.5 text-[13px]">
+                  <option value="local">Local time (this PC)</option>
+                  {ZONES.map(([z, n]) => (
+                    <option key={z} value={z}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <Segmented value={w.style} options={[["digital", "Digital"], ["analog", "Analog"]]} onChange={(v) => set(w.id, { style: v })} />
+                <IconButton title="Remove clock" onClick={() => remove(w.id)}>
+                  <Trash2 size={15} />
+                </IconButton>
+              </div>
+            </div>
+          ))}
+          <Line />
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+            <span className="text-[12px]" style={{ color: "var(--muted)" }}>
+              {full ? `That's the most: ${MAX_WIDGETS} clocks.` : "Drag a clock on the desktop to move it. PEEKO remembers the spot."}
+            </span>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" className="btn text-[12px]" onClick={resetSpots} title="Move all clocks back to the right edge">
+                <RotateCcw size={13} /> Reset spots
+              </button>
+              <button type="button" className="btn text-[12px] font-medium disabled:pointer-events-none disabled:opacity-40" onClick={add} disabled={full}>
+                <Plus size={14} /> Add clock
+              </button>
+            </div>
+          </div>
+        </Group>
+      )}
+    </div>
+  );
+}
+
+/** The card shrunk into its preview well (scale keeps the layout size, so wrap it in a box of the scaled size). */
+function MiniFace({ w, k = 0.32 }: { w: ClockWidget; k?: number }) {
+  const [fw, fh] = WIDGET_SIZE[w.style];
+  return (
+    <div className="relative" style={{ width: fw * k, height: fh * k }}>
+      <div className="clock-widget absolute top-0 left-0 origin-top-left p-1" style={{ width: fw, height: fh, transform: `scale(${k})`, cursor: "default" }}>
+        <WidgetFace w={w} />
+      </div>
     </div>
   );
 }

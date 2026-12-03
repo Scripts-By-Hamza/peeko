@@ -7,7 +7,7 @@ import { Card, IconButton } from "../components/ui";
 
 const QUICK = [1, 5, 10, 15, 25, 30, 45, 60];
 
-const ZONES: [string, string][] = [
+export const ZONES: [string, string][] = [
   ["Asia/Karachi", "Karachi"],
   ["Asia/Dubai", "Dubai"],
   ["Asia/Riyadh", "Riyadh"],

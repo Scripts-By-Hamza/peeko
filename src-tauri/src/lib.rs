@@ -1,6 +1,8 @@
 mod clipboard;
+mod hide;
 mod system;
 mod tray;
+mod widgets;
 mod window;
 
 use tauri::{Emitter, Manager};
@@ -32,6 +34,7 @@ pub fn run() {
                 w.show()?;
             }
             window::start_hit_test(app.handle().clone());
+            hide::start(app.handle().clone());
             Ok(())
         })
         // Closing the settings window only hides it, so it opens instantly next time.
@@ -48,6 +51,10 @@ pub fn run() {
             window::open_settings,
             window::open_github,
             window::show_statsbar,
+            hide::list_window_apps,
+            hide::set_ctrl_passthrough,
+            hide::foreground_state,
+            widgets::sync_widgets,
             clipboard::clip_list,
             clipboard::clip_copy,
             clipboard::clip_delete,

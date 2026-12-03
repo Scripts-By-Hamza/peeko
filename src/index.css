@@ -74,6 +74,32 @@ body {
   background: #f7f7f9;
 }
 
+/* desktop clock widgets: a black card with a soft white edge, text in shades of white */
+.clock-widget {
+  --w1: rgba(255, 255, 255, 0.95); /* time, date, temperature */
+  --w2: rgba(255, 255, 255, 0.7); /* calendar days, icons */
+  --w3: rgba(255, 255, 255, 0.42); /* labels */
+  color: var(--w1);
+  cursor: grab;
+}
+.clock-widget:active {
+  cursor: grabbing;
+}
+.clock-card {
+  height: 100%;
+  border-radius: 30px;
+  background: #000;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.16),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.15s var(--ease-out);
+}
+.clock-widget:hover .clock-card {
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.28),
+    0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
 /* Browser-only preview: a fake desktop behind the notch. */
 body.preview {
   background: linear-gradient(135deg, #1e3a5f, #3b1d4a 60%, #10243a);
@@ -165,6 +191,23 @@ body.preview {
   box-shadow:
     0 24px 48px -16px rgba(0, 0, 0, 0.6),
     0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* smart hide: a slim pill flush with the top edge, with a faint edge so it can be found on dark title bars */
+.notch[data-mode="line"] {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+.notch-line {
+  position: absolute;
+  inset: auto 30% 1px;
+  height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+}
+/* full screen / hidden with the shortcut: gone, but it still springs back from the same spot */
+.notch[data-mode="hidden"] {
+  opacity: 0;
+  transition-property: width, height, --r, --ear, transform, box-shadow, background-color, opacity;
 }
 
 /* Each view is laid out at its final size and only revealed: text never reflows mid-morph. */

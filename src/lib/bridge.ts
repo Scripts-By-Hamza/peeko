@@ -109,6 +109,13 @@ async function mockCall(cmd: string, args?: Record<string, unknown>): Promise<un
       if (c?.text) await navigator.clipboard?.writeText(c.text).catch(() => {});
       return;
     }
+    case "list_window_apps":
+      return [
+        { exe: "chrome.exe", title: "Google Chrome" },
+        { exe: "code.exe", title: "Visual Studio Code" },
+        { exe: "spotify.exe", title: "Spotify" },
+        { exe: "figma.exe", title: "Figma" },
+      ];
     default:
       return;
   }

@@ -85,7 +85,9 @@ pub fn start_hit_test(app: AppHandle) {
                 .0
                 .lock()
                 .map(|r| r.contains(lx, ly))
-                .unwrap_or(false);
+                .unwrap_or(false)
+                // hold Ctrl to click through the closed notch to whatever is under it
+                && !crate::hide::ctrl_held();
             if now_inside != inside {
                 inside = now_inside;
                 let _ = win.set_ignore_cursor_events(!inside);
