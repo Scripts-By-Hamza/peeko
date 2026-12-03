@@ -1,0 +1,341 @@
+@import "tailwindcss";
+
+/*
+ * PEEKO tokens. The notch is a piece of black glass that grows out of the screen edge:
+ * one hue (ink black), lifted with whisper-quiet white layers. Colour only means something:
+ * charge = green, heat/alerts = red/amber, memory = violet, network/info = blue.
+ */
+:root {
+  --ink: #000;                       /* the hardware notch itself */
+  --panel: #000;
+  --card: rgba(255, 255, 255, 0.055);  /* layer 1 */
+  --card-2: rgba(255, 255, 255, 0.095); /* layer 2: hover, active, controls */
+  --ring: rgba(255, 255, 255, 0.07);   /* inner edge of every layer */
+  --well: rgba(255, 255, 255, 0.035);  /* inputs sit lower than cards */
+  --text: #f5f5f7;
+  --muted: rgba(245, 245, 247, 0.56);
+  --faint: rgba(245, 245, 247, 0.32);
+  --line: rgba(255, 255, 255, 0.08);
+  --green: #32d74b;
+  --red: #ff453a;
+  --amber: #ff9f0a;
+  --blue: #409cff;
+  --violet: #bf5af2;
+
+  /* springs (from boring.notch: open response .42 damping .8, close damping 1) */
+  --spring-open: linear(0, 0.0278, 0.0971, 0.1905, 0.295, 0.4016, 0.504, 0.5982, 0.6821, 0.7546, 0.8159, 0.8664, 0.9071, 0.9391, 0.9637, 0.9819, 0.9951, 1.0041, 1.01, 1.0133, 1.0149, 1.0151, 1.0145, 1.0134, 1.0119, 1.0103, 1.0087, 1.0071, 1.0057, 1.0045, 1.0035, 1.0026, 1);
+  --spring-close: linear(0, 0.0297, 0.1002, 0.1907, 0.288, 0.3841, 0.4741, 0.5557, 0.6279, 0.6906, 0.7443, 0.7898, 0.828, 0.8598, 0.8862, 0.9079, 0.9256, 0.9401, 0.9519, 0.9615, 0.9692, 0.9754, 0.9804, 0.9844, 0.9876, 0.9901, 0.9922, 0.9938, 0.9951, 0.9961, 0.9969, 0.9976, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.light {
+  --panel: #f5f5f7;
+  --card: rgba(0, 0, 0, 0.045);
+  --card-2: rgba(0, 0, 0, 0.08);
+  --ring: rgba(0, 0, 0, 0.06);
+  --well: rgba(0, 0, 0, 0.035);
+  --text: #111114;
+  --muted: rgba(17, 17, 20, 0.58);
+  --faint: rgba(17, 17, 20, 0.32);
+  --line: rgba(0, 0, 0, 0.08);
+  --green: #1f9d3a;
+  --red: #d70015;
+  --amber: #c26a00;
+  --blue: #0066d6;
+  --violet: #8944ab;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+}
+
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+}
+
+/* the settings window is a normal opaque window */
+.settings-root {
+  --side: #111113;
+  background: #0b0b0c;
+  color: var(--text);
+}
+.settings-root.light {
+  --side: #ebebef;
+  background: #f7f7f9;
+}
+
+/* Browser-only preview: a fake desktop behind the notch. */
+body.preview {
+  background: linear-gradient(135deg, #1e3a5f, #3b1d4a 60%, #10243a);
+}
+
+@layer base {
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+  }
+  input,
+  textarea {
+    user-select: text;
+  }
+  button:focus-visible,
+  [role="switch"]:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+/* big figures: display optical size, tight tracking, steady digits */
+.num {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.caps {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---- the notch: flat top flush with the screen, outward "ears", rounded bottom ---- */
+@property --ear {
+  syntax: "<length>";
+  inherits: true; /* the ::before/::after ears read the animated value */
+  initial-value: 8px;
+}
+@property --r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
+.notch {
+  position: relative;
+  background: var(--notch-bg);
+  border-radius: 0 0 var(--r) var(--r);
+  transform-origin: 50% 0;
+  transition-property: width, height, --r, --ear, transform, box-shadow, background-color;
+  transition-duration: 540ms, 540ms, 540ms, 540ms, 380ms, 300ms, 250ms;
+  transition-timing-function: var(--spring-open), var(--spring-open), var(--spring-open), var(--spring-open), var(--spring-open), var(--ease-out), ease;
+}
+.notch[data-dir="close"] {
+  transition-duration: 460ms, 460ms, 460ms, 460ms, 380ms, 300ms, 250ms;
+  transition-timing-function: var(--spring-close), var(--spring-close), var(--spring-close), var(--spring-close), var(--spring-open), var(--ease-out), ease;
+}
+.notch::before,
+.notch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: var(--ear);
+  height: var(--ear);
+  pointer-events: none;
+}
+.notch::before {
+  left: calc(var(--ear) * -1);
+  background: radial-gradient(circle at 0 100%, transparent calc(var(--ear) - 0.5px), var(--notch-bg) var(--ear));
+}
+.notch::after {
+  right: calc(var(--ear) * -1);
+  background: radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - 0.5px), var(--notch-bg) var(--ear));
+}
+/* the closed notch leans out a little under the cursor, before it opens */
+.notch[data-hover="true"][data-mode="collapsed"] {
+  transform: scale(1.045);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.7);
+}
+.notch[data-mode="expanded"] {
+  box-shadow:
+    0 24px 48px -16px rgba(0, 0, 0, 0.6),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Each view is laid out at its final size and only revealed: text never reflows mid-morph. */
+.view {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+.view-in {
+  animation: view-in 320ms var(--ease-out) 90ms both;
+}
+@keyframes view-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+.stagger > * {
+  animation: rise 360ms var(--ease-out) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 120ms; }
+.stagger > *:nth-child(2) { animation-delay: 160ms; }
+.stagger > *:nth-child(3) { animation-delay: 200ms; }
+.stagger > *:nth-child(4) { animation-delay: 240ms; }
+.stagger > *:nth-child(5) { animation-delay: 280ms; }
+.stagger > *:nth-child(6) { animation-delay: 320ms; }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* kept for tabs that still use it */
+.fade-in {
+  animation: rise 240ms var(--ease-out) both;
+}
+
+/* charging sheen on battery bars */
+.charging-sheen {
+  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sheen 1.8s linear infinite;
+}
+@keyframes sheen {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* charge hairline along the bottom of the closed notch */
+.charge-line {
+  position: absolute;
+  bottom: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.charge-line > i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  transition: width 0.7s var(--ease-out);
+}
+
+/* scrolls, but shows no scrollbar (settings window) */
+.no-scrollbar {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* thin scrollbars inside the panel */
+.scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--card-2) transparent;
+}
+
+@layer components {
+  .surface {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--ring);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 10px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--ring);
+    padding: 6px 10px;
+    transition:
+      background-color 0.15s,
+      transform 0.12s var(--ease-out);
+  }
+  .btn:hover {
+    background: var(--card-2);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .field {
+    background: var(--well);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 7px 10px;
+    outline: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .field:focus {
+    border-color: color-mix(in srgb, var(--blue) 70%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent);
+  }
+
+  select.field option {
+    background: #1c1c1e;
+    color: var(--text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notch,
+  .notch[data-dir="close"] {
+    transition-duration: 1ms;
+  }
+  .view-in,
+  .stagger > *,
+  .fade-in {
+    animation: fade 150ms ease both;
+  }
+  .charging-sheen,
+  .pulse-soft {
+    animation: none;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

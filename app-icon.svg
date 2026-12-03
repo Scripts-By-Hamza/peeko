@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- PEEKO app icon: the peeking pill on a dark tile (from branding/peeko-dark.webp) -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7B1FFF"/>
+      <stop offset="0.55" stop-color="#6A3BFF"/>
+      <stop offset="1" stop-color="#5B8CFF"/>
+    </linearGradient>
+    <mask id="eyes">
+      <rect width="648" height="280" fill="#fff"/>
+      <path d="M173 149 A48 48 0 0 1 269 149 V168 Q269 174 263 174 H179 Q173 174 173 168 Z" fill="#000"/>
+      <path d="M379 149 A48 48 0 0 1 475 149 V168 Q475 174 469 174 H385 Q379 174 379 168 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#0a0a12"/>
+  <g transform="translate(130 347) scale(1.18)">
+    <rect width="648" height="280" rx="140" fill="url(#g)" mask="url(#eyes)"/>
+  </g>
+</svg>
